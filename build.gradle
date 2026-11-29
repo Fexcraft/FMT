@@ -179,17 +179,9 @@ tasks.register('launcherJar', Jar) {
 
 tasks.register('copyForUpload') {
     copy {
-        from configurations.runtimeClasspath
-        into "upload/lib"
-    }
-    copy {
         from "build/libs/FMT.jar"
         into "upload/"
     }
-    /*copy {
-        from "build/libs/FMTI.jar"
-        into "upload/"
-    }*/
     copy {
         from "build/libs/FMT_Updater.jar"
         into "upload/"
@@ -221,11 +213,35 @@ tasks.register('compileCatalog') {
         path = path.substring(path.indexOf(restype))
         catalog_fmt += '\t\t[ "' + path + '", ' + it.lastModified() + ' ],\n'
     }
-    configurations.runtimeClasspath.each {
-        path = it.getPath().replace("\\", "/")
-        path = "lib" + path.substring(path.lastIndexOf("/"))
-        catalog_fmt += '\t\t[ "' + path + '", ' + it.lastModified() + ', true ],\n'
+    //
+    def repos = [ "https://repo.maven.apache.org/maven2", "https://jitpack.io" ]
+    def rear = configurations.runtimeClasspath.resolvedConfiguration.resolvedArtifacts.findAll{
+        it.id.componentIdentifier instanceof ModuleComponentIdentifier
     }
+    rear.forEach {
+        def id = it.moduleVersion.id;
+        def gp = id.group.replace(".", "/")
+        def cl = it.classifier ? "-${it.classifier}" : ""
+        def res = repos.findResult { rep ->
+            def str = "${rep}/${gp}/${id.name}/${id.version}/${id.name}-${id.version}${cl}.${it.extension}"
+            try{
+                def cn = new URL(str).openConnection() as HttpURLConnection
+                cn.requestMethod = "HEAD"
+                cn.connectTimeout = cn.readTimeout = 100
+                cn.instanceFollowRedirects = true
+                if(cn.responseCode >= 200 && cn.responseCode < 300) return str
+            }
+            catch(Exception e){}
+            return null;
+        }
+        if(res){
+            catalog_fmt += '\t\t[ "' + res + '", 0, true ],\n'
+        }
+        else{
+            println("URL for ${id.group} / ${id.name} / ${id.version} not found.")
+        }
+    }
+    //
     catalog_fmt += '\t\t[ "FMT.jar", ' + new File(projectDir, "/upload/FMT.jar").lastModified() + ', true, false ]\n'
     catalog_fmt += '\t],\n'
     catalog_fmt += '\t"last_catalog_update": "' + new SimpleDateFormat("HH:mm:ss dd.MMM.yyyy z").format(new Date()) + '"\n'
