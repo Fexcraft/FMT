@@ -97,7 +97,8 @@ public class Catalog {
 		}
 
 		public URL getURL() throws MalformedURLException {
-			return new URL((REMOTE_ROOT + id).replace(" ", "%20"));
+			if(id.startsWith("http")) return new URL(id.replace(" ", "%20"));
+			else return new URL((REMOTE_ROOT + id).replace(" ", "%20"));
 		}
 		
 	}
