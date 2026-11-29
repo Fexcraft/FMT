@@ -1,7 +1,7 @@
 /*
  * The MIT License (MIT)
  *
- * Copyright � 2014-2015, Heiko Brumme
+ * Copyright &copy; 2014-2015, Heiko Brumme
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -25,8 +25,7 @@ package net.fexcraft.app.fmt.utils;
 
 /**
  * The timer class is used for calculating delta time and also FPS and UPS calculation.
- * Note by Fex: downgraded to lwjgl2.
- * 2nd Note by Fex: unchanged after updating FMT to lwjgl3.
+ * Note by Fex: downgraded to lwjgl2., unchanged after updating FMT to lwjgl3.
  *
  * @author Heiko Brumme
  */
