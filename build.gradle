@@ -120,6 +120,7 @@ sourceSets {
 mainClassName = 'net.fexcraft.app.fmt.FMT'
 
 tasks.register('mainJar', Jar) {
+    dependsOn tasks.build
     manifest {
         attributes 'Title': "Fex's Modelling Toolbox",
                 'Version': version,
@@ -163,6 +164,7 @@ tasks.register('fullJar', Jar) {
 }
 
 tasks.register('launcherJar', Jar) {
+    dependsOn tasks.mainJar
     manifest {
         attributes 'Title': "Fex's Modelling Toolbox Updater",
                 'Version': version,
@@ -178,6 +180,7 @@ tasks.register('launcherJar', Jar) {
 }
 
 tasks.register('copyForUpload') {
+    dependsOn tasks.launcherJar
     copy {
         from "build/libs/FMT.jar"
         into "upload/"
@@ -199,6 +202,7 @@ tasks.register('copyForUpload') {
 String[] res_types = ["resources/", "scripts/"]
 
 tasks.register('compileCatalog') {
+    dependsOn tasks.copyForUpload
     String catalog_fmt = '{\n\t"file_root": "http://fexcraft.net/files/app_data/fmt/",\n\t"files": [\n'
     String path, restype
     sourceSets.main.resources.each {
@@ -251,8 +255,3 @@ tasks.register('compileCatalog') {
     new File(projectDir, "catalog.fmt").text = catalog_fmt
 }
 
-build.finalizedBy(mainJar)
-//build.finalizedBy(fullJar)
-build.finalizedBy(launcherJar)
-build.finalizedBy(copyForUpload)
-build.finalizedBy(compileCatalog)
