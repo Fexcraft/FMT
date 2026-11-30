@@ -3,52 +3,87 @@ package net.fexcraft.app.fmt.ui;
 import net.fexcraft.app.fmt.FMT;
 import net.fexcraft.app.fmt.polygon.uv.Face;
 import net.fexcraft.app.fmt.polygon.uv.NoFace;
+import net.fexcraft.app.fmt.texture.TextureGroup;
+import net.fexcraft.app.fmt.update.UpdateEvent;
+import net.fexcraft.app.fmt.update.UpdateHandler;
+import net.fexcraft.app.fmt.update.UpdateHandler.UpdateCompound;
 import net.fexcraft.lib.common.math.RGB;
 
 import static net.fexcraft.app.fmt.settings.Settings.GENERIC_BACKGROUND_0;
 import static net.fexcraft.app.fmt.settings.Settings.GENERIC_BACKGROUND_1;
-import static net.fexcraft.app.fmt.ui.FMTInterface.EDITOR_CONTENT;
 
 /**
  * @author Ferdinand Calo' (FEX___96)
  */
 public class UVViewer extends Frame {
 
-    public static Face SELECTED = NoFace.NONE;
-    protected boolean minimized;
+	public static Face SELECTED = NoFace.NONE;
+	private UpdateCompound compound = new UpdateCompound();
+	protected boolean minimized;
+	private Container container;
+	private TextureView texview;
 
-    public UVViewer(){
-        size(800, 600);
-        pos((FMT.SCALED_WIDTH - w) * 0.5f, (FMT.SCALED_HEIGHT - h) * 0.5f);
-        color(GENERIC_BACKGROUND_0.value);
-        border(RGB.BLACK);
-    }
+	public UVViewer(){
+		size(800, 600);
+		pos((FMT.SCALED_WIDTH - w) * 0.5f, (FMT.SCALED_HEIGHT - h) * 0.5f);
+		color(GENERIC_BACKGROUND_0.value);
+		border(RGB.BLACK);
+	}
 
-    @Override
-    public Element show(){
-        FMT.UI.setFrameOnTop(this);
-        minimize(false);
-        return super.show();
-    }
+	@Override
+	public Element show(){
+		FMT.UI.setFrameOnTop(this);
+		minimize(false);
+		return super.show();
+	}
 
-    @Override
-    public void init(Object... args){
-        add(new Element().size(w - 29, 29).color(GENERIC_BACKGROUND_1.value)
-            .onclick(ci -> FMT.UI.setFrameOnTop(this))
-            .translate("uvviewer.title").text_autoscale());
-        elements.get(0).add(new Element().hoverable(true).texture("icons/component/size")
-            .size(28, 28).pos(w - 29, 1).onclick(ci -> minimize(!minimized)));
-    }
+	@Override
+	public void init(Object... args){
+		add(new Element().size(w - 29, 29).color(GENERIC_BACKGROUND_1.value)
+			.onclick(ci -> FMT.UI.setFrameOnTop(this))
+			.translate("uvviewer.title").text_autoscale());
+		elements.get(0).add(new Element().hoverable(true).texture("icons/component/size")
+			.size(28, 28).pos(w - 29, 1).onclick(ci -> minimize(!minimized)));
+		//
+		add((container = new Container()).pos(0, 30).size(w, h - 30));
+		container.add((texview = new TextureView()));
+		DropList<TextureGroup> texgroups = new DropList<>(300);
+		texgroups.onchange((key, val) -> texview.set(val));
+		container.add(texgroups.pos(10, 2));
+		//
+		compound.add(UpdateEvent.TexGroupAdded.class, e -> {
+			texgroups.clear();
+			for(TextureGroup tg : FMT.MODEL.getTexGroups()) texgroups.addEntry(tg.name, tg);
+			texgroups.selectEntry(0);
+			texview.set(texgroups.getSelVal());
+		});
+		UpdateHandler.register(compound);
+	}
 
-    public void minimize(boolean bool){
-        minimized = bool;
-        if(minimized){
-            size(800, 30);
-        }
-        else {
-            size(800, 600);
-        }
-        recompile();
-    }
+	public void minimize(boolean bool){
+		minimized = bool;
+		if(minimized){
+			size(800, 30);
+			container.hide();
+		}
+		else {
+			size(800, 600);
+			container.show();
+		}
+		recompile();
+	}
+
+	public static class TextureView extends Element {
+
+		public TextureView(){
+			pos(5, 30);
+			size(512, 512);
+		}
+
+		public void set(TextureGroup group){
+			texture = group.typeid();
+		}
+
+	}
 
 }
