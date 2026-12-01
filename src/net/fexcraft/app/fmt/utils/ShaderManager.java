@@ -120,6 +120,7 @@ public class ShaderManager {
 		POLY_COLOR,
 		TEXTURED,
 		//TINTED,
+		WITHIN,
 
 		LIGHTING,
 		LIGHTCOLOR,
