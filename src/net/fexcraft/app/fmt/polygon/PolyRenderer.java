@@ -2,6 +2,7 @@ package net.fexcraft.app.fmt.polygon;
 
 import net.fexcraft.app.fmt.polygon.GLObject.GPUData;
 import net.fexcraft.app.fmt.settings.Settings;
+import net.fexcraft.app.fmt.ui.Element;
 import net.fexcraft.app.fmt.utils.ImageHandler;
 import net.fexcraft.app.fmt.utils.ShaderManager;
 import net.fexcraft.app.fmt.utils.ShaderManager.Uniform;
@@ -35,6 +36,7 @@ public class PolyRenderer extends Renderer {
 	public static DrawMode DRAW_UI = new DrawMode();
 	public static DrawMode DRAW_UI_LINES = new DrawMode().lines();
 	//
+	public static Element ELEMENT = null;
     private static Pivot PIVOT = null;
 	private static Model HELPER = null;
 	public static float SCALE0 = 1f;
@@ -89,6 +91,7 @@ public class PolyRenderer extends Renderer {
 			glUniform4fv(program.getUniform(Uniform.POLY_COLOR), glo.polycolor);
 			glUniform1f(program.getUniform(Uniform.TEXTURED), glo.textured ? 1 : 0);
 			//glUniform1f(program.getUniform(Uniform.TINTED), MODE.ui_tinted() ? 1 : 0);
+			glUniform4fv(program.getUniform(Uniform.WITHIN), ELEMENT.check_mode.array.apply(ELEMENT));
 		}
 		else{
 			glUniform4fv(program.getUniform(Uniform.LINE_COLOR), MODE.lines ? MODE == DRAW_SEL_LINES ? SELCOLOR : glo.linecolor : EMPTY);
