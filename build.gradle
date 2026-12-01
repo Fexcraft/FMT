@@ -193,10 +193,6 @@ tasks.register('copyForUpload') {
         from "resources/"
         into "upload/resources"
     }
-    copy {
-        from "scripts/"
-        into "upload/scripts"
-    }
 }
 
 String[] res_types = ["resources/", "scripts/"]
@@ -231,7 +227,7 @@ tasks.register('compileCatalog') {
             try{
                 def cn = new URL(str).openConnection() as HttpURLConnection
                 cn.requestMethod = "HEAD"
-                cn.connectTimeout = cn.readTimeout = 100
+                cn.connectTimeout = cn.readTimeout = 1000
                 cn.instanceFollowRedirects = true
                 if(cn.responseCode >= 200 && cn.responseCode < 300) return str
             }
