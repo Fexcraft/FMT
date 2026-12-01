@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 import static net.fexcraft.app.fmt.polygon.PolyRenderer.DRAW_UI;
 import static net.fexcraft.app.fmt.polygon.PolyRenderer.DRAW_UI_LINES;
@@ -314,6 +315,7 @@ public class Element {
 	}
 
 	public void render(){
+		PolyRenderer.ELEMENT = this;
 		if(!visible || check_mode_fail()){
 			if(render_sub_even_if_invisible) if(elements != null) for(Element elm : elements) elm.render();
 			return;
@@ -577,18 +579,31 @@ public class Element {
 
 	}
 
-	public static record CheckMode(Function<Element, Boolean> func){
+	public static class CheckMode {
+
+		public Function<Element, Boolean> func;
+		public Function<Element, float[]> array;
+
+		public CheckMode(Function<Element, Boolean> func){
+			this.func = func;
+		}
+
+		public CheckMode with(Function<Element, float[]> array){
+			this.array = array;
+			return this;
+		}
 
 		public static CheckMode IN_WINDOW =
-			new CheckMode(elm -> elm.pickpos[0] > FMT.SCALED_WIDTH || elm.pickpos[1] > FMT.SCALED_HEIGHT || elm.pickpos[2] < 0 || elm.pickpos[3] < 0);
+			new CheckMode(elm -> elm.pickpos[0] > FMT.SCALED_WIDTH || elm.pickpos[1] > FMT.SCALED_HEIGHT || elm.pickpos[2] < 0 || elm.pickpos[3] < 0)
+				.with(elm -> new float[]{ 0, 0, FMT.WIDTH, FMT.HEIGHT });
 		public static CheckMode IN_ROOT =
 			new CheckMode(elm -> {
 				if(elm.root.isContainer()){
 					return elm.pickpos[0] < elm.root.root.pickpos[0] || elm.pickpos[1] < elm.root.root.pickpos[1] || elm.pickpos[2] > elm.root.root.pickpos[2] || elm.pickpos[3] > elm.root.root.pickpos[3];
 				}
 				else return elm.pickpos[0] < elm.root.pickpos[0] || elm.pickpos[1] < elm.root.pickpos[1] || elm.pickpos[2] > elm.root.pickpos[2] || elm.pickpos[3] > elm.root.pickpos[3];
-			});
-		public static CheckMode NONE = new CheckMode(e -> false);
+			}).with(elm -> elm.root.isContainer() ? elm.root.root.pickpos : elm.root.pickpos);
+		public static CheckMode NONE = new CheckMode(e -> false).with(e -> new float[]{ 0, 0, FMT.WIDTH, FMT.HEIGHT });
 
 		public boolean fail(Element elm){
 			return func.apply(elm);
@@ -596,7 +611,8 @@ public class Element {
 
 		public static CheckMode gen(Element root){
 			return new CheckMode(elm -> elm.pickpos[0] < root.pickpos[0] || elm.pickpos[1] < root.pickpos[1]
-				|| elm.pickpos[2] > root.pickpos[2] || elm.pickpos[3] > root.pickpos[3]);
+				|| elm.pickpos[2] > root.pickpos[2] || elm.pickpos[3] > root.pickpos[3])
+				.with(elm -> root.pickpos);
 		}
 
 	}
