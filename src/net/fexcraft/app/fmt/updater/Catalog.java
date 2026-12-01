@@ -45,7 +45,14 @@ public class Catalog {
 			return false;
 		}
 		REMOTE_ROOT = map.get("file_root", REMOTE_ROOT);
-		map.getArrayElements("files").forEach(elm -> files.add(new Resource(elm)));
+		map.getArrayElements("files").forEach(elm -> {
+			try{
+				files.add(new Resource(elm));
+			}
+			catch(MalformedURLException e){
+				throw new RuntimeException(e);
+			}
+		});
 		return true;
 	}
 	
@@ -72,19 +79,21 @@ public class Catalog {
 	}
 
 	public static class Resource {
-		
+
+		public URL url;
 		public String id;
 		private File file;
 		private long date;
 		private boolean override = true, remove;
 		
-		public Resource(JsonValue<?> obj){
+		public Resource(JsonValue<?> obj) throws MalformedURLException {
 			if(obj.isArray()){
 				JsonArray array = obj.asArray();
 				id = array.get(0).value();
 				if(array.size() > 1) date = array.get(1).long_value();
 				if(array.size() > 2) override = array.get(2).value();
 				if(array.size() > 3) remove = array.get(3).value();
+				url = new URL((REMOTE_ROOT + id).replace(" ", "%20"));
 			}
 			else{
 				JsonMap map = obj.asMap();
@@ -92,13 +101,9 @@ public class Catalog {
 				date = map.get("date", 0);
 				override = map.get("override", override);
 				remove = map.get("remove", remove);
+				url = new URL(map.getString("url", id).replace(" ", "%20"));
 			}
 			file = new File(!id.startsWith("./") ? "./" + id : id);
-		}
-
-		public URL getURL() throws MalformedURLException {
-			if(id.startsWith("http")) return new URL(id.replace(" ", "%20"));
-			else return new URL((REMOTE_ROOT + id).replace(" ", "%20"));
 		}
 		
 	}
@@ -119,7 +124,7 @@ public class Catalog {
 			for(Resource res : mismatches){
 		        try{
 		        	Updater.log("Downloading " + res.id);
-		        	HttpURLConnection conn = (HttpURLConnection)res.getURL().openConnection();
+		        	HttpURLConnection conn = (HttpURLConnection)res.url.openConnection();
 		        	if(!res.file.getParentFile().exists()) res.file.getParentFile().mkdirs();
 		            Files.copy(conn.getInputStream(), Paths.get(res.file.toURI()), StandardCopyOption.REPLACE_EXISTING);
 		            files++;
