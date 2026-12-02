@@ -208,6 +208,7 @@ public class UVViewer extends Frame {
 					new Vertex(poly.vertices[2].u * TextureView.tg_w * TextureView.zoom, poly.vertices[2].v * TextureView.tg_h * TextureView.zoom, z()).uv(0, 1)
 				});
 			}
+			if(((gon.vertices[1].vector.x - gon.vertices[0].vector.x) * (gon.vertices[2].vector.y - gon.vertices[0].vector.y)) - ((gon.vertices[1].vector.y - gon.vertices[0].vector.y) * (gon.vertices[2].vector.x - gon.vertices[0].vector.x)) > 0) gon.flip();
 			hedron.polygons.add(gon);
 		}
 
