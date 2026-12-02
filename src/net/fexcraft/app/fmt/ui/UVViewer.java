@@ -2,6 +2,7 @@ package net.fexcraft.app.fmt.ui;
 
 import net.fexcraft.app.fmt.FMT;
 import net.fexcraft.app.fmt.polygon.Group;
+import net.fexcraft.app.fmt.polygon.PolyRenderer;
 import net.fexcraft.app.fmt.polygon.Polygon;
 import net.fexcraft.app.fmt.polygon.uv.Face;
 import net.fexcraft.app.fmt.polygon.uv.NoFace;
@@ -10,10 +11,13 @@ import net.fexcraft.app.fmt.update.UpdateEvent;
 import net.fexcraft.app.fmt.update.UpdateHandler;
 import net.fexcraft.app.fmt.update.UpdateHandler.UpdateCompound;
 import net.fexcraft.lib.common.math.RGB;
+import net.fexcraft.lib.frl.Vertex;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 
+import static net.fexcraft.app.fmt.polygon.PolyRenderer.DRAW_UI;
+import static net.fexcraft.app.fmt.polygon.PolyRenderer.DRAW_UI_LINES;
 import static net.fexcraft.app.fmt.settings.Settings.GENERIC_BACKGROUND_0;
 import static net.fexcraft.app.fmt.settings.Settings.GENERIC_BACKGROUND_1;
 
@@ -23,6 +27,7 @@ import static net.fexcraft.app.fmt.settings.Settings.GENERIC_BACKGROUND_1;
 public class UVViewer extends Frame {
 
 	public static Face SELECTED = NoFace.NONE;
+	private static int fwidth = 1000, fheight = 800;
 	private UpdateCompound compound = new UpdateCompound();
 	private DropList<TextureGroup> texgroups;
 	protected boolean minimized;
@@ -30,7 +35,7 @@ public class UVViewer extends Frame {
 	private TextureView texview;
 
 	public UVViewer(){
-		size(800, 600);
+		size(fwidth, fheight);
 		pos((FMT.SCALED_WIDTH - w) * 0.5f, (FMT.SCALED_HEIGHT - h) * 0.5f);
 		color(GENERIC_BACKGROUND_0.value);
 		border(RGB.BLACK);
@@ -68,7 +73,9 @@ public class UVViewer extends Frame {
 		container.add(new Element().hoverable(true).texture("icons/uvviewer/texture")
 			.size(28, 28).pos(400, 1).onclick(ci -> texview.toggleVisibility()));
 		container.add(new Element().hoverable(true).texture("icons/uvviewer/borders")
-			.size(28, 28).pos(430, 1).onclick(ci -> texview.toggleBorders()));
+			.size(28, 28).pos(430, 1).onclick(ci -> texview.borders = !texview.borders));
+		container.add(new Element().hoverable(true).texture("icons/uvviewer/borders")
+			 .size(28, 28).pos(460, 1).onclick(ci -> texview.filled = !texview.filled));
 		//
 		compound.add(UpdateEvent.TexGroupAdded.class, e -> {
 			texgroups.clear();
@@ -83,11 +90,11 @@ public class UVViewer extends Frame {
 	public void minimize(boolean bool){
 		minimized = bool;
 		if(minimized){
-			size(800, 30);
+			size(fwidth, 30);
 			container.hide();
 		}
 		else {
-			size(800, 600);
+			size(fwidth, fheight);
 			container.show();
 		}
 		recompile();
@@ -96,7 +103,10 @@ public class UVViewer extends Frame {
 	public static class TextureView extends Element {
 
 		private static LinkedHashMap<Group, ArrayList<PolyUVElm>> groups = new LinkedHashMap<>();
-		private boolean borders;
+		private static float tg_w, tg_h;
+		private static int zoom = 1;
+		private static boolean borders = true;
+		private static boolean filled = true;
 
 		public TextureView(){
 			pos(5, 30);
@@ -110,13 +120,13 @@ public class UVViewer extends Frame {
 		public void set(TextureGroup group){
 			clearGroups();
 			texture = group.typeid();
-			size(group.width, group.height);
+			size(tg_w = group.width, tg_h = group.height);
 			for(Group mg : FMT.MODEL.allgroups()){
 				if(mg.texgroup != null && mg.texgroup != group) continue;
 				ArrayList<PolyUVElm> list = new ArrayList<>();
 				for(Polygon polygon : mg){
-					PolyUVElm elm = new PolyUVElm(polygon);
-					elm.check_mode = check_mode;
+					if(polygon.getShape().isMarker() || polygon.getShape().isBoundingBox()) continue;
+					PolyUVElm elm = new PolyUVElm(polygon, check_mode);
 					list.add(elm);
 					add(elm);
 				}
@@ -130,34 +140,22 @@ public class UVViewer extends Frame {
 		}
 
 		public void zoom_in(){
-			size(w * 2, h * 2);
-			recompile();
-			for(ArrayList<PolyUVElm> arr : groups.values()){
-				for(PolyUVElm elm : arr){
-					elm.pos(elm.x() * 2, elm.y() * 2);
-					elm.size(elm.w * 2, elm.h * 2);
-					elm.recompile();
-				}
-			}
+			zoom++;
+			scale();
 		}
 
 		public void zoom_out(){
-			size(w * 0.5f, h * 0.5f);
+			zoom--;
+			if(zoom < 1) zoom = 1;
+			scale();
+		}
+
+		private void scale(){
+			size(tg_w * zoom, tg_h * zoom);
 			recompile();
 			for(ArrayList<PolyUVElm> arr : groups.values()){
 				for(PolyUVElm elm : arr){
-					elm.pos(elm.x() * 0.5f, elm.y() * 0.5f);
-					elm.size(elm.w * 0.5f, elm.h * 0.5f);
-					elm.recompile();
-				}
-			}
-		}
-
-		public void toggleBorders(){
-			borders = !borders;
-			for(ArrayList<PolyUVElm> arr : groups.values()){
-				for(PolyUVElm elm : arr){
-					elm.border(borders ? RGB.BLACK : null);
+					elm.rRecompile();
 				}
 			}
 		}
@@ -168,16 +166,64 @@ public class UVViewer extends Frame {
 
 		private Polygon poly;
 
-		public PolyUVElm(Polygon polygon){
+		public PolyUVElm(Polygon polygon, CheckMode cm){
 			poly = polygon;
-			pos(poly.textureX * 0.5f, poly.textureY * 0.5f);
 			render_sub_even_if_invisible = true;
 			visible = false;
+			for(net.fexcraft.lib.frl.Polygon gon : poly.glm.polygons){
+				UVElm elm = new UVElm(gon);
+				elm.check_mode = cm;
+				add(elm);
+			}
 		}
 
 	}
 
 	public static class UVElm extends Element {
+
+		private net.fexcraft.lib.frl.Polygon poly;
+
+		public UVElm(net.fexcraft.lib.frl.Polygon gon){
+			shape(ElmShape.CUSTOM);
+			color(RGB.random());
+			border(RGB.BLACK);
+			poly = gon;
+		}
+
+		@Override
+		protected void genShape(){
+			net.fexcraft.lib.frl.Polygon gon;
+			if(poly.vertices.length == 4){
+				gon = new net.fexcraft.lib.frl.Polygon(new Vertex[]{
+					new Vertex(poly.vertices[0].u * TextureView.tg_w * TextureView.zoom, poly.vertices[0].v * TextureView.tg_h * TextureView.zoom, z()).uv(1, 0),
+					new Vertex(poly.vertices[1].u * TextureView.tg_w * TextureView.zoom, poly.vertices[1].v * TextureView.tg_h * TextureView.zoom, z()).uv(0, 0),
+					new Vertex(poly.vertices[2].u * TextureView.tg_w * TextureView.zoom, poly.vertices[2].v * TextureView.tg_h * TextureView.zoom, z()).uv(0, 1),
+					new Vertex(poly.vertices[3].u * TextureView.tg_w * TextureView.zoom, poly.vertices[3].v * TextureView.tg_h * TextureView.zoom, z()).uv(1, 1)
+				});
+			}
+			else{
+				gon = new net.fexcraft.lib.frl.Polygon(new Vertex[]{
+					new Vertex(poly.vertices[0].u * TextureView.tg_w * TextureView.zoom, poly.vertices[0].v * TextureView.tg_h * TextureView.zoom, z()).uv(1, 0),
+					new Vertex(poly.vertices[1].u * TextureView.tg_w * TextureView.zoom, poly.vertices[1].v * TextureView.tg_h * TextureView.zoom, z()).uv(0, 0),
+					new Vertex(poly.vertices[2].u * TextureView.tg_w * TextureView.zoom, poly.vertices[2].v * TextureView.tg_h * TextureView.zoom, z()).uv(0, 1)
+				});
+			}
+			hedron.polygons.add(gon);
+		}
+
+		@Override
+		public void render(){
+			PolyRenderer.ELEMENT = this;
+			if(!visible || check_mode_fail()) return;
+			if(TextureView.borders){
+				PolyRenderer.mode(DRAW_UI_LINES);
+				hedron.render();
+				PolyRenderer.mode(DRAW_UI);
+			}
+			if(TextureView.filled){
+				hedron.render();
+			}
+		}
 
 	}
 
