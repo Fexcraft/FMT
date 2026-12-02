@@ -336,7 +336,7 @@ public class Element {
 		}
 	}
 
-	private boolean check_mode_fail(){
+	protected boolean check_mode_fail(){
 		return check_mode.fail(this);
 	}
 
