@@ -6,6 +6,7 @@ import net.fexcraft.app.fmt.polygon.PolyRenderer;
 import net.fexcraft.app.fmt.polygon.Polygon;
 import net.fexcraft.app.fmt.polygon.uv.Face;
 import net.fexcraft.app.fmt.polygon.uv.NoFace;
+import net.fexcraft.app.fmt.settings.Settings;
 import net.fexcraft.app.fmt.texture.TextureGroup;
 import net.fexcraft.app.fmt.update.UpdateEvent;
 import net.fexcraft.app.fmt.update.UpdateHandler;
@@ -58,7 +59,6 @@ public class UVViewer extends Frame {
 			.size(28, 28).pos(w - 59, 1).onclick(ci -> minimize(!minimized)));
 		elements.get(0).add(new Element().hoverable(true).texture("icons/component/exit")
 			.size(28, 28).pos(w - 29, 1).onclick(ci -> hide()));
-		//
 		//
 		add((container = new Container()).pos(0, 30).size(w, h - 30));
 		container.add((texview = new TextureView()));
@@ -185,7 +185,9 @@ public class UVViewer extends Frame {
 
 		public UVElm(net.fexcraft.lib.frl.Polygon gon){
 			shape(ElmShape.CUSTOM);
+			selectable = true;
 			color(RGB.random());
+			hov_color(col_def);
 			border(RGB.BLACK);
 			poly = gon;
 		}
@@ -209,6 +211,8 @@ public class UVViewer extends Frame {
 				});
 			}
 			if(((gon.vertices[1].vector.x - gon.vertices[0].vector.x) * (gon.vertices[2].vector.y - gon.vertices[0].vector.y)) - ((gon.vertices[1].vector.y - gon.vertices[0].vector.y) * (gon.vertices[2].vector.x - gon.vertices[0].vector.x)) > 0) gon.flip();
+			polyToPickposX(this, gon.vertices);
+			polyToPickposY(this, gon.vertices);
 			hedron.polygons.add(gon);
 		}
 
@@ -226,6 +230,64 @@ public class UVViewer extends Frame {
 			}
 		}
 
+		@Override
+		public void onDrag(float xdiff, float ydiff){
+			if(!selected()) return;
+			xa(xdiff);
+			ya(ydiff);
+		}
+
+		@Override
+		public void updatePickPosX(){
+			if(hedron.polygons.isEmpty()) return;
+			polyToPickposX(this, hedron.polygons.get(0).vertices);
+		}
+
+		@Override
+		public void updatePickPosY(){
+			if(hedron.polygons.isEmpty()) return;
+			polyToPickposY(this, hedron.polygons.get(0).vertices);
+		}
+
+		@Override
+		public boolean isOverElm(double x, double y){
+			return super.isOverElm(x, y);
+		}
+
+		@Override
+		protected void onSelect(){
+			border(Settings.SELECTION_LINES.value);
+		}
+
+		@Override
+		protected void onDeselect(Element current){
+			border(RGB.BLACK);
+		}
+
+	}
+
+	public static void polyToPickposX(Element elm, Vertex[] vertices){
+		elm.hedron.posX = elm.gx();
+		float nx = vertices[0].vector.x;
+		float xx = vertices[0].vector.x;
+		for(int i = 1; i < vertices.length; i++){
+			if(vertices[i].vector.x < nx) nx = vertices[i].vector.x;
+			if(vertices[i].vector.x > xx) xx = vertices[i].vector.x;
+		}
+		elm.pickpos[0] = nx + elm.hedron.posX;
+		elm.pickpos[2] = xx + elm.hedron.posX;
+	}
+
+	public static void polyToPickposY(Element elm, Vertex[] vertices){
+		elm.hedron.posY = elm.gy();
+		float ny = vertices[0].vector.y;
+		float xy = vertices[0].vector.y;
+		for(int i = 1; i < vertices.length; i++){
+			if(vertices[i].vector.y < ny) ny = vertices[i].vector.y;
+			if(vertices[i].vector.y > xy) xy = vertices[i].vector.y;
+		}
+		elm.pickpos[1] = ny + elm.hedron.posY;
+		elm.pickpos[3] = xy + elm.hedron.posY;
 	}
 
 }
