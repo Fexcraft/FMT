@@ -3,7 +3,6 @@ package net.fexcraft.app.fmt.ui;
 import net.fexcraft.app.fmt.FMT;
 import net.fexcraft.app.fmt.polygon.GLObject;
 import net.fexcraft.app.fmt.polygon.PolyRenderer;
-import net.fexcraft.app.fmt.polygon.PolyRenderer.DrawMode;
 import net.fexcraft.app.fmt.texture.TextureManager;
 import net.fexcraft.app.fmt.utils.GGR;
 import net.fexcraft.app.fmt.utils.Translator;
@@ -17,7 +16,6 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
-import java.util.function.Supplier;
 
 import static net.fexcraft.app.fmt.polygon.PolyRenderer.DRAW_UI;
 import static net.fexcraft.app.fmt.polygon.PolyRenderer.DRAW_UI_LINES;
@@ -78,10 +76,8 @@ public class Element {
 		hedron.recompile = true;
 		hedron.polygons.clear();
 		hedron.glObj(GLObject.class).textured = texture != null;
-		pickpos[0] = hedron.posX = gx();
-		pickpos[1] = hedron.posY = gy();
-		pickpos[2] = pickpos[0] + w;
-		pickpos[3] = pickpos[1] + h;
+		updatePickPosX();
+		updatePickPosY();
 		float z = z();
 		switch(shape){
 			case RECTANGLE -> {
@@ -134,34 +130,40 @@ public class Element {
 
 	public void x(float nx){
 		x = nx;
-		pickpos[0] = hedron.posX = gx();
-		pickpos[2] = pickpos[0] + w;
+		updatePickPosX();
 		if(text != null) postext();
 		if(elements != null) for(Element elm : elements) elm.xa(0);
 	}
 
 	public void y(float ny){
 		y = ny;
-		pickpos[1] = hedron.posY = gy();
-		pickpos[3] = pickpos[1] + h;
+		updatePickPosY();
 		if(text != null) postext();
 		if(elements != null) for(Element elm : elements) elm.ya(0);
 	}
 
 	public void xa(float nx){
 		x += nx;
-		pickpos[0] = hedron.posX = gx();
-		pickpos[2] = pickpos[0] + w;
+		updatePickPosX();
 		if(text != null) postext();
 		if(elements != null) for(Element elm : elements) elm.xa(0);
 	}
 
 	public void ya(float ny){
 		y += ny;
-		pickpos[1] = hedron.posY = gy();
-		pickpos[3] = pickpos[1] + h;
+		updatePickPosY();
 		if(text != null) postext();
 		if(elements != null) for(Element elm : elements) elm.ya(0);
+	}
+
+	public void updatePickPosX(){
+		pickpos[0] = hedron.posX = gx();
+		pickpos[2] = pickpos[0] + w;
+	}
+
+	public void updatePickPosY(){
+		pickpos[1] = hedron.posY = gy();
+		pickpos[3] = pickpos[1] + h;
 	}
 
 	public void delete(){
@@ -207,6 +209,16 @@ public class Element {
 	public Element color(RGB color){
 		col_def.packed = color.packed;
 		hedron.glObj(GLObject.class).polycolor = col_def.toFloatArray();
+		return this;
+	}
+
+	public Element hov_color(RGB color){
+		col_hov.packed = color.packed;
+		return this;
+	}
+
+	public Element sel_color(RGB color){
+		col_sel.packed = color.packed;
 		return this;
 	}
 
@@ -521,8 +533,12 @@ public class Element {
 				if(ret != null) return ret;
 			}
 		}
-		if(x >= pickpos[0] && x <= pickpos[2] && y >= pickpos[1] && y <= pickpos[3]) return this;
+		if(isOverElm(x, y)) return this;
 		return null;
+	}
+
+	public boolean isOverElm(double x, double y){
+		return x >= pickpos[0] && x <= pickpos[2] && y >= pickpos[1] && y <= pickpos[3];
 	}
 
 	public void remElm(Element elm){
