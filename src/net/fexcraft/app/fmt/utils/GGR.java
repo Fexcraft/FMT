@@ -111,8 +111,13 @@ public class GGR {
 			pos.x += apos_x * 0.001;
 			pos.y += apos_y * 0.001;
 		}
-		if(left_down && Element.HOVERED != null && cursor_moved0){
-			Element.HOVERED.onDrag((float)apos_x, (float)apos_y);
+		if(left_down && cursor_moved0){
+			if(Element.SELECTED != null){
+				Element.SELECTED.onDrag((float)apos_x, (float)apos_y);
+			}
+			else if(Element.HOVERED != null){
+				Element.HOVERED.onDrag((float)apos_x, (float)apos_y);
+			}
 			cursor_moved0 = false;
 			apos_x = apos_y = 0;
 		}
