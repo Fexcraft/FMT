@@ -170,8 +170,8 @@ public class UVViewer extends Frame {
 			poly = polygon;
 			render_sub_even_if_invisible = true;
 			visible = false;
-			for(net.fexcraft.lib.frl.Polygon gon : poly.glm.polygons){
-				UVElm elm = new UVElm(gon);
+			for(int i = 0; i < poly.glm.polygons.size(); i++){
+				UVElm elm = new UVElm(polygon, i);
 				elm.check_mode = cm;
 				add(elm);
 			}
@@ -183,13 +183,13 @@ public class UVViewer extends Frame {
 
 		private net.fexcraft.lib.frl.Polygon poly;
 
-		public UVElm(net.fexcraft.lib.frl.Polygon gon){
+		public UVElm(Polygon poly, int gon){
 			shape(ElmShape.CUSTOM);
 			selectable = true;
-			color(RGB.random());
+			color(poly.getFaceColor(gon));
 			hov_color(col_def);
 			border(RGB.BLACK);
-			poly = gon;
+			this.poly = poly.glm.polygons.get(gon);
 		}
 
 		@Override
