@@ -8,6 +8,7 @@ import net.fexcraft.app.fmt.polygon.uv.NoFace;
 import net.fexcraft.app.fmt.polygon.uv.UVCoords;
 import net.fexcraft.app.fmt.settings.Settings;
 import net.fexcraft.app.fmt.texture.TextureGroup;
+import net.fexcraft.app.fmt.update.PolyVal;
 import net.fexcraft.app.fmt.update.UpdateEvent;
 import net.fexcraft.app.fmt.update.UpdateHandler;
 import net.fexcraft.app.fmt.update.UpdateHandler.UpdateCompound;
@@ -30,6 +31,7 @@ public class UVViewer extends Frame {
 	private DropList<TextureGroup> texgroups;
 	protected boolean minimized;
 	private Element container;
+	private Element toolbar;
 	private TextureView texview;
 
 	public UVViewer(){
@@ -58,22 +60,27 @@ public class UVViewer extends Frame {
 		elements.get(0).add(new Element().hoverable(true).texture("icons/component/exit")
 			.size(28, 28).pos(w - 29, 1).onclick(ci -> hide()));
 		//
-		add((container = new Container()).pos(0, 30).size(w, h - 30));
-		container.add((texview = new TextureView()));
-		texview.check_mode = new CheckMode(e -> false).with(e -> container.pickpos);
+		add((toolbar = new Container()).pos(0, 30).size(w, 30).color(GENERIC_BACKGROUND_0.value));
 		texgroups = new DropList<>(300);
 		texgroups.onchange((key, val) -> texview.set(val));
-		container.add(texgroups.pos(5, 2));
-		container.add(new Element().hoverable(true).texture("icons/uvviewer/zoom_in")
+		toolbar.add(texgroups.pos(5, 2));
+		toolbar.add(new Element().hoverable(true).texture("icons/uvviewer/zoom_in")
 			.size(28, 28).pos(330, 1).onclick(ci -> texview.zoom_in()));
-		container.add(new Element().hoverable(true).texture("icons/uvviewer/zoom_out")
+		toolbar.add(new Element().hoverable(true).texture("icons/uvviewer/zoom_out")
 			.size(28, 28).pos(360, 1).onclick(ci -> texview.zoom_out()));
-		container.add(new Element().hoverable(true).texture("icons/uvviewer/texture")
+		toolbar.add(new Element().hoverable(true).texture("icons/uvviewer/texture")
 			.size(28, 28).pos(400, 1).onclick(ci -> texview.toggleVisibility()));
-		container.add(new Element().hoverable(true).texture("icons/uvviewer/borders")
+		toolbar.add(new Element().hoverable(true).texture("icons/uvviewer/borders")
 			.size(28, 28).pos(430, 1).onclick(ci -> texview.borders = !texview.borders));
-		container.add(new Element().hoverable(true).texture("icons/uvviewer/borders")
+		toolbar.add(new Element().hoverable(true).texture("icons/uvviewer/filled")
 			 .size(28, 28).pos(460, 1).onclick(ci -> texview.filled = !texview.filled));
+		toolbar.add(new Element().hoverable(true).texture("icons/uvviewer/sel")
+			.size(28, 28).pos(490, 1).onclick(ci -> texview.selo = !texview.selo));
+		//
+		add((container = new Container()).pos(0, 60).size(w, h - 60));
+		container.add(texview = new TextureView());
+		texview.check_mode = new CheckMode(e -> false).with(e -> container.pickpos);
+		texview.pos(5, 5);
 		//
 		compound.add(UpdateEvent.TexGroupAdded.class, e -> {
 			texgroups.clear();
@@ -81,9 +88,21 @@ public class UVViewer extends Frame {
 			texgroups.selectEntry(0);
 			texview.set(texgroups.getSelVal());
 		});
-		compound.add(UpdateEvent.ModelUnload.class, e -> {});
+		compound.add(UpdateEvent.ModelUnload.class, e -> texview.remElmIf(elm -> elm instanceof UVElm));
 		compound.add(UpdateEvent.PolygonAdded.class, e -> {
 			texview.addUVElms(e.polygon());
+		});
+		compound.add(UpdateEvent.PolygonRemoved.class, e -> {
+			e.polygon().cuv.forEach((k, v) -> {
+				if(v.elm != null) texview.remElm(v.elm);
+			});
+		});
+		compound.add(UpdateEvent.PolygonValueEvent.class, e -> {
+			if(e.value().val() != PolyVal.TEX) return;
+			e.polygon().cuv.forEach((k, v) -> v.elm.recompile());
+		});
+		compound.add(UpdateEvent.PolygonSelected.class, e -> {
+			//
 		});
 		UpdateHandler.register(compound);
 	}
@@ -107,9 +126,9 @@ public class UVViewer extends Frame {
 		private static int zoom = 1;
 		private static boolean borders = true;
 		private static boolean filled = true;
+		private static boolean selo;
 
 		public TextureView(){
-			pos(5, 30);
 			render_sub_even_if_invisible = true;
 			onscroll(si -> {
 				if(si.sy() > 0) zoom_in();
@@ -144,8 +163,29 @@ public class UVViewer extends Frame {
 			for(Face face : polygon.getUVFaces()){
 				UVCoords coord = polygon.cuv.get(face);
 				coord.elm = new UVElm(coord);
+				coord.elm.check_mode = check_mode;
 				add(coord.elm);
 			}
+		}
+
+		@Override
+		public void updatePickPosX(){
+			super.updatePickPosX();
+			if(pickpos[0] < root.pickpos[0]) pickpos[0] = root.pickpos[0];
+			if(pickpos[2] > root.pickpos[2]) pickpos[2] = root.pickpos[2];
+		}
+
+		@Override
+		public void updatePickPosY(){
+			super.updatePickPosY();
+			if(pickpos[1] < root.pickpos[1]) pickpos[1] = root.pickpos[1];
+			if(pickpos[3] > root.pickpos[3]) pickpos[3] = root.pickpos[3];
+		}
+
+		@Override
+		public void onDrag(float xdiff, float ydiff){
+			xa(xdiff);
+			ya(ydiff);
 		}
 
 	}
@@ -156,7 +196,7 @@ public class UVViewer extends Frame {
 
 		public UVElm(UVCoords coord){
 			shape(ElmShape.CUSTOM);
-			selectable = true;
+			//selectable = true;
 			color(coord.poly().getFaceColor(coord.face().index()));
 			hov_color(col_def);
 			border(RGB.BLACK);
@@ -202,6 +242,7 @@ public class UVViewer extends Frame {
 		public void render(){
 			PolyRenderer.ELEMENT = this;
 			if(!visible || check_mode_fail()) return;
+			if(TextureView.selo && !coord.poly().selected) return;
 			if(TextureView.borders){
 				PolyRenderer.mode(DRAW_UI_LINES);
 				hedron.render();
@@ -212,23 +253,27 @@ public class UVViewer extends Frame {
 			}
 		}
 
-		@Override
+		/*@Override
 		public void onDrag(float xdiff, float ydiff){
 			if(!selected()) return;
 			xa(xdiff);
 			ya(ydiff);
-		}
+		}*/
 
 		@Override
 		public void updatePickPosX(){
 			if(hedron.polygons.isEmpty()) return;
 			polyToPickposX(this, hedron.polygons.get(0).vertices);
+			if(pickpos[0] < root.pickpos[0]) pickpos[0] = root.pickpos[0];
+			if(pickpos[2] > root.pickpos[2]) pickpos[2] = root.pickpos[2];
 		}
 
 		@Override
 		public void updatePickPosY(){
 			if(hedron.polygons.isEmpty()) return;
 			polyToPickposY(this, hedron.polygons.get(0).vertices);
+			if(pickpos[1] < root.pickpos[1]) pickpos[1] = root.pickpos[1];
+			if(pickpos[3] > root.pickpos[3]) pickpos[3] = root.pickpos[3];
 		}
 
 		@Override
