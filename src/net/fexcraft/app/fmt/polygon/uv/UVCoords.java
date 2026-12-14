@@ -3,13 +3,18 @@ package net.fexcraft.app.fmt.polygon.uv;
 import java.util.Arrays;
 
 import net.fexcraft.app.fmt.polygon.Polygon;
+import net.fexcraft.app.fmt.ui.UVViewer.UVElm;
 import net.fexcraft.app.fmt.utils.Logging;
 
+/**
+ * @author Ferdinand Calo' (FEX___96)
+ */
 public class UVCoords {
-	
-	private Polygon poly;
-	private UVType type;
-	private Face face;
+
+	protected final Polygon poly;
+	protected final Face face;
+	protected UVType type;
+	public UVElm elm;
 	//
 	private float[] cuv;
 	
@@ -47,6 +52,10 @@ public class UVCoords {
 		return this;
 	}
 
+	public Polygon poly(){
+		return poly;
+	}
+
 	public Face face(){
 		return face;
 	}
@@ -67,6 +76,11 @@ public class UVCoords {
 	public void copy(UVCoords from){
 		set(from.type);
 		cuv = from.cuv == null ? null : Arrays.copyOf(from.cuv, cuv.length);
+	}
+
+	@Override
+	public String toString(){
+		return face.id() + ":" + face.index() + "/" + type;
 	}
 
 }
