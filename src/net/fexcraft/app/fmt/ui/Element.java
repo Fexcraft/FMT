@@ -156,6 +156,11 @@ public class Element {
 		if(elements != null) for(Element elm : elements) elm.ya(0);
 	}
 
+	public void updatePickPos(){
+		updatePickPosX();
+		updatePickPosY();
+	}
+
 	public void updatePickPosX(){
 		pickpos[0] = hedron.posX = gx();
 		pickpos[2] = pickpos[0] + w;
