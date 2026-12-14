@@ -23,4 +23,9 @@ public class VarFace implements Face {
 		return "var-" + idx;
 	}
 
+	@Override
+	public boolean pre(){
+		return false;
+	}
+
 }
