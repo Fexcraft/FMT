@@ -17,4 +17,8 @@ public interface Face {
 		return none ? NoFace.NONE : null;
 	}
 
+	public default boolean pre(){
+		return true;
+	}
+
 }
