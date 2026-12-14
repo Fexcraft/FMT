@@ -197,6 +197,7 @@ public class UVViewer extends Frame {
 		public UVElm(UVCoords coord){
 			shape(ElmShape.CUSTOM);
 			//selectable = true;
+			onclick(ci -> FMT.MODEL.select(coord.poly()));
 			color(coord.poly().getFaceColor(coord.face().index()));
 			hov_color(col_def);
 			border(RGB.BLACK);
