@@ -46,6 +46,7 @@ public class UVViewer extends Frame {
 		FMT.UI.setFrameOnTop(this);
 		minimize(false);
 		texgroups.selectEntry(0);
+		texview.set(texgroups.getSelVal());
 		texview.rRecompile();
 		return super.show();
 	}
@@ -69,7 +70,7 @@ public class UVViewer extends Frame {
 		toolbar.add(new Element().hoverable(true).texture("icons/uvviewer/zoom_out")
 			.size(28, 28).pos(360, 1).onclick(ci -> texview.zoom_out()));
 		toolbar.add(new Element().hoverable(true).texture("icons/uvviewer/texture")
-			.size(28, 28).pos(400, 1).onclick(ci -> texview.toggleVisibility()));
+			.size(28, 28).pos(400, 1).onclick(ci -> texview.background.toggleVisibility()));
 		toolbar.add(new Element().hoverable(true).texture("icons/uvviewer/borders")
 			.size(28, 28).pos(430, 1).onclick(ci -> texview.borders = !texview.borders));
 		toolbar.add(new Element().hoverable(true).texture("icons/uvviewer/filled")
@@ -81,6 +82,7 @@ public class UVViewer extends Frame {
 		container.add(texview = new TextureView());
 		texview.check_mode = new CheckMode(e -> false).with(e -> container.pickpos);
 		texview.pos(5, 5);
+		texview.background.check_mode = texview.check_mode;
 		//
 		compound.add(UpdateEvent.TexGroupAdded.class, e -> {
 			texgroups.clear();
@@ -127,19 +129,33 @@ public class UVViewer extends Frame {
 		private static boolean borders = true;
 		private static boolean filled = true;
 		private static boolean selo;
+		private Element background;
 
 		public TextureView(){
-			render_sub_even_if_invisible = true;
+			//render_sub_even_if_invisible = true;
 			onscroll(si -> {
 				if(si.sy() > 0) zoom_in();
 				else zoom_out();
 			});
+			border(RGB.BLACK);
+		}
+
+		@Override
+		public void init(Object... args){
+			add(background = new Element(){
+				@Override
+				public boolean isOverElm(double x, double y){
+					return false;
+				}
+			}.zi(-1));
 		}
 
 		public void set(TextureGroup group){
-			texture = group.typeid();
+			background.texture = group.typeid();
 			size(tg_w = group.width, tg_h = group.height);
+			background.size(tg_w, tg_h);
 			recompile();
+			background.recompile();
 		}
 
 		public void zoom_in(){
@@ -155,6 +171,7 @@ public class UVViewer extends Frame {
 
 		private void scale(){
 			size(tg_w * zoom, tg_h * zoom);
+			background.size(tg_w * zoom, tg_h * zoom);
 			rRecompile();
 		}
 
