@@ -357,17 +357,11 @@ public class Model {
 		return selected.size() > 0 && selected.get(selected.size() - 1) instanceof Shapebox;
 	}
 
-	@Deprecated
-	public void updateValue(PolygonValue value, Object field, float alt){}
-
-	@Deprecated
-	public void updateValue(PolygonValue value, Object field, float alt, boolean set){}
-
-	public void updateValue(PolygonValue value, net.fexcraft.app.fmt.ui.Field field, float alt){
+	public void updateValue(PolygonValue value, Field field, float alt){
 		updateValue(value, field, alt, false);
 	}
 
-	public void updateValue(PolygonValue value, net.fexcraft.app.fmt.ui.Field field, float alt, boolean set){
+	public void updateValue(PolygonValue value, Field field, float alt, boolean set){
 		if(selected.isEmpty()){
 			if(field != null) field.clear_text();
 			return;
