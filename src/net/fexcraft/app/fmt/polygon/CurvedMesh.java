@@ -204,9 +204,9 @@ public class CurvedMesh extends CurvePolygon {
 
 	@Override
 	public int getFaceColor(int idx){
-		if(idx == 0) return c_blu1;
-		if(idx == glm.polygons.size() - 1) return c_blu0;
-		return vars.get(idx + 1).color;
+		//if(idx == 0) return c_blu1;
+		//if(idx == glm.polygons.size() - 1) return c_blu0;
+		return vars.get(idx /*+ 1*/).color;
 	}
 
 	@Override
