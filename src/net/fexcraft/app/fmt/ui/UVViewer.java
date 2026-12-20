@@ -93,6 +93,7 @@ public class UVViewer extends Frame {
 		});
 		compound.add(UpdateEvent.ModelUnload.class, e -> texview.remElmIf(elm -> elm instanceof UVElm));
 		compound.add(UpdateEvent.PolygonAdded.class, e -> {
+			if(e.group().model != FMT.MODEL) return;
 			texview.addUVElms(e.polygon());
 		});
 		compound.add(UpdateEvent.PolygonRemoved.class, e -> {
