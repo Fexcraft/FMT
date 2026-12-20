@@ -12,6 +12,7 @@ import net.fexcraft.app.fmt.update.PolyVal;
 import net.fexcraft.app.fmt.update.UpdateEvent;
 import net.fexcraft.app.fmt.update.UpdateHandler;
 import net.fexcraft.app.fmt.update.UpdateHandler.UpdateCompound;
+import net.fexcraft.app.fmt.utils.Logging;
 import net.fexcraft.lib.common.math.RGB;
 import net.fexcraft.lib.frl.Vertex;
 
@@ -177,11 +178,16 @@ public class UVViewer extends Frame {
 
 		public void addUVElms(Polygon polygon){
 			if(polygon.getShape().isBoundingBox() || polygon.getShape().isMarker()) return;
-			for(Face face : polygon.getUVFaces()){
-				UVCoords coord = polygon.cuv.get(face);
-				coord.elm = new UVElm(coord);
-				coord.elm.check_mode = check_mode;
-				add(coord.elm);
+			try{
+				for(Face face : polygon.getUVFaces()){
+					UVCoords coord = polygon.cuv.get(face);
+					coord.elm = new UVElm(coord);
+					coord.elm.check_mode = check_mode;
+					add(coord.elm);
+				}
+			}
+			catch(Exception e){
+				Logging.log("Error on UV view add: " + polygon.group().id + "/" + polygon.name());
 			}
 		}
 
@@ -224,16 +230,23 @@ public class UVViewer extends Frame {
 		@Override
 		protected void genShape(){
 			if(coord.poly().glm.polygons.isEmpty()) return;
+			if(coord.face().index() >= coord.poly().glm.polygons.size()) return;
 			var poly = coord.poly().glm.polygons.get(coord.face().index());
 			net.fexcraft.lib.frl.Polygon gon;
 			if(coord.face().pre()){
-				float[][] fl = coord.poly().newUV(true, false)[coord.face().index()];
-				gon = new net.fexcraft.lib.frl.Polygon(new Vertex[]{
-					new Vertex((fl[1][0] + coord.poly().textureX) * TextureView.zoom, (fl[0][1] + coord.poly().textureY) * TextureView.zoom, z()).uv(1, 0),
-					new Vertex((fl[0][0] + coord.poly().textureX) * TextureView.zoom, (fl[0][1] + coord.poly().textureY) * TextureView.zoom, z()).uv(0, 0),
-					new Vertex((fl[0][0] + coord.poly().textureX) * TextureView.zoom, (fl[1][1] + coord.poly().textureY) * TextureView.zoom, z()).uv(0, 1),
-					new Vertex((fl[1][0] + coord.poly().textureX) * TextureView.zoom, (fl[1][1] + coord.poly().textureY) * TextureView.zoom, z()).uv(1, 1)
-				});
+				try{
+					float[][] fl = coord.poly().newUV(true, false)[coord.face().index()];
+					gon = new net.fexcraft.lib.frl.Polygon(new Vertex[]{
+						new Vertex((fl[1][0] + coord.poly().textureX) * TextureView.zoom, (fl[0][1] + coord.poly().textureY) * TextureView.zoom, z()).uv(1, 0),
+						new Vertex((fl[0][0] + coord.poly().textureX) * TextureView.zoom, (fl[0][1] + coord.poly().textureY) * TextureView.zoom, z()).uv(0, 0),
+						new Vertex((fl[0][0] + coord.poly().textureX) * TextureView.zoom, (fl[1][1] + coord.poly().textureY) * TextureView.zoom, z()).uv(0, 1),
+						new Vertex((fl[1][0] + coord.poly().textureX) * TextureView.zoom, (fl[1][1] + coord.poly().textureY) * TextureView.zoom, z()).uv(1, 1)
+					});
+				}
+				catch(Exception e){
+					Logging.log("Error on UV view gen: " + coord.poly().group().id + "/" + coord.poly().name() + "/" + coord);
+					return;
+				}
 			}
 			else if(poly.vertices.length == 4){
 				gon = new net.fexcraft.lib.frl.Polygon(new Vertex[]{
