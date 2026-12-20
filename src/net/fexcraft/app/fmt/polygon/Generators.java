@@ -110,12 +110,12 @@ public class Generators {
 		if(h0 % 1 != 0) h0 = h0 < 1 ? 1 : (int)h0 + (h0 % 1 > 0.5f ? 1 : 0);
 		if(d0 % 1 != 0) d0 = d0 < 1 ? 1 : (int)d0 + (d0 % 1 > 0.5f ? 1 : 0);
 		if(!anyrem){
-			polys[0] = genBoxFace(0, uv.get(0), deuv[0], texw, texh, new Vertex[] { tv5, tv1, tv2, tv6 }, tx, ty, d0 + w0, d0, d0, h0);
-			polys[1] = genBoxFace(1, uv.get(1), deuv[1], texw, texh, new Vertex[] { tv0, tv4, tv7, tv3 }, tx, ty, 0, d0, d0, h0);
-			polys[2] = genBoxFace(2, uv.get(2), deuv[2], texw, texh, new Vertex[] { tv5, tv4, tv0, tv1 }, tx, ty, d0, 0, w0, d0);
-			polys[3] = genBoxFace(3, uv.get(3), deuv[3], texw, texh, new Vertex[] { tv2, tv3, tv7, tv6 }, tx, ty, d0 + w0, 0, w0, d0);
-			polys[4] = genBoxFace(4, uv.get(4), deuv[4], texw, texh, new Vertex[] { tv1, tv0, tv3, tv2 }, tx, ty, d0, d0, w0, h0);
-			polys[5] = genBoxFace(5, uv.get(5), deuv[5], texw, texh, new Vertex[] { tv4, tv5, tv6, tv7 }, tx, ty, d0 + w0 + d0, d0, w0, h0);
+			polys[0] = genBoxFace(0, uv.get(0), deuv[0], texw, texh, new Vertex[] { tv5, tv1, tv2, tv6 }, tx, ty, d0 + w0, d0, d0, h0, poly.model().orient);
+			polys[1] = genBoxFace(1, uv.get(1), deuv[1], texw, texh, new Vertex[] { tv0, tv4, tv7, tv3 }, tx, ty, 0, d0, d0, h0, poly.model().orient);
+			polys[2] = genBoxFace(2, uv.get(2), deuv[2], texw, texh, new Vertex[] { tv5, tv4, tv0, tv1 }, tx, ty, d0, 0, w0, d0, poly.model().orient);
+			polys[3] = genBoxFace(3, uv.get(3), deuv[3], texw, texh, new Vertex[] { tv2, tv3, tv7, tv6 }, tx, ty, d0 + w0, 0, w0, d0, poly.model().orient);
+			polys[4] = genBoxFace(4, uv.get(4), deuv[4], texw, texh, new Vertex[] { tv1, tv0, tv3, tv2 }, tx, ty, d0, d0, w0, h0, poly.model().orient);
+			polys[5] = genBoxFace(5, uv.get(5), deuv[5], texw, texh, new Vertex[] { tv4, tv5, tv6, tv7 }, tx, ty, d0 + w0 + d0, d0, w0, h0, poly.model().orient);
 		}
 		else{
 			float yp = detached(rems, deuv, 2) && detached(rems, deuv, 3) ? 0 : d0;
@@ -123,12 +123,12 @@ public class Generators {
 			float x1 = detached(rems, deuv, 2) ? 0 : w0;
 			float x2 = detached(rems, deuv, 4) ? 0 : w0;
 			float x3 = detached(rems, deuv, 0) ? 0 : d0;
-			if(!rems[0]) polys[0] = genBoxFace(0, uv.get(0), deuv[0], texw, texh, new Vertex[] { tv5, tv1, tv2, tv6 }, tx, ty, x0 + x2, yp, d0, h0);
-			if(!rems[1]) polys[1] = genBoxFace(1, uv.get(1), deuv[1], texw, texh, new Vertex[] { tv0, tv4, tv7, tv3 }, tx, ty, 0, yp, d0, h0);
-			if(!rems[2]) polys[2] = genBoxFace(2, uv.get(2), deuv[2], texw, texh, new Vertex[] { tv5, tv4, tv0, tv1 }, tx, ty, x0, 0, w0, d0);
-			if(!rems[3]) polys[3] = genBoxFace(3, uv.get(3), deuv[3], texw, texh, new Vertex[] { tv2, tv3, tv7, tv6 }, tx, ty, x0 + x1, 0, w0, d0);
-			if(!rems[4]) polys[4] = genBoxFace(4, uv.get(4), deuv[4], texw, texh, new Vertex[] { tv1, tv0, tv3, tv2 }, tx, ty, x0, yp, w0, h0);
-			if(!rems[5]) polys[5] = genBoxFace(5, uv.get(5), deuv[5], texw, texh, new Vertex[] { tv4, tv5, tv6, tv7 }, tx, ty, x0 + x2 + x3, yp, w0, h0);
+			if(!rems[0]) polys[0] = genBoxFace(0, uv.get(0), deuv[0], texw, texh, new Vertex[] { tv5, tv1, tv2, tv6 }, tx, ty, x0 + x2, yp, d0, h0, poly.model().orient);
+			if(!rems[1]) polys[1] = genBoxFace(1, uv.get(1), deuv[1], texw, texh, new Vertex[] { tv0, tv4, tv7, tv3 }, tx, ty, 0, yp, d0, h0, poly.model().orient);
+			if(!rems[2]) polys[2] = genBoxFace(2, uv.get(2), deuv[2], texw, texh, new Vertex[] { tv5, tv4, tv0, tv1 }, tx, ty, x0, 0, w0, d0, poly.model().orient);
+			if(!rems[3]) polys[3] = genBoxFace(3, uv.get(3), deuv[3], texw, texh, new Vertex[] { tv2, tv3, tv7, tv6 }, tx, ty, x0 + x1, 0, w0, d0, poly.model().orient);
+			if(!rems[4]) polys[4] = genBoxFace(4, uv.get(4), deuv[4], texw, texh, new Vertex[] { tv1, tv0, tv3, tv2 }, tx, ty, x0, yp, w0, h0, poly.model().orient);
+			if(!rems[5]) polys[5] = genBoxFace(5, uv.get(5), deuv[5], texw, texh, new Vertex[] { tv4, tv5, tv6, tv7 }, tx, ty, x0 + x2 + x3, yp, w0, h0, poly.model().orient);
 		}
 		if(anyflip){
 			Polygon gon;
@@ -162,27 +162,27 @@ public class Generators {
 		return rems[i] || deuv[i];
 	}
 
-	private static net.fexcraft.lib.frl.Polygon genBoxFace(int index, float[] uv, boolean detached, float w, float h, Vertex[] vertices, float tu, float tv, float x, float y, float ex, float ey){
+	private static net.fexcraft.lib.frl.Polygon genBoxFace(int index, float[] uv, boolean detached, float w, float h, Vertex[] vertices, float tu, float tv, float x, float y, float ex, float ey, ModelOrientation orient){
 		float[] cuv = index < 0 || uv == null ? null : uv;
 		if(index > -1 && detached){
 			tu = 0;
 			tv = 0;
 		}
 		if(cuv == null || cuv.length == 0){
-			float xs = tu + x;
-			float xe = tu + x + ex;
-			float ys = tv + y;
-			float ye = tv + y + ey;
+			float xs = orient.rect() ? tu + x + ex : tu + x;
+			float xe = orient.rect() ? tu + x : tu + x + ex;
+			float ys = orient.rect() ? tv + y + ey : tv + y;
+			float ye = orient.rect()?  tv + y : tv + y + ey;
 			vertices[0] = vertices[0].nauv(xe / w, ys / h);
 			vertices[1] = vertices[1].nauv(xs / w, ys / h);
 			vertices[2] = vertices[2].nauv(xs / w, ye / h);
 			vertices[3] = vertices[3].nauv(xe / w, ye / h);
 		}
 		else if(cuv.length == 2){
-			float xs = tu + cuv[0];
-			float xe = tu + cuv[0] + ex;
-			float ys = tv + cuv[1];
-			float ye = tv + cuv[1] + ey;
+			float xs = orient.rect() ? tu + cuv[0] + ex : tu + cuv[0];
+			float xe = orient.rect() ? tu + cuv[0] : tu + cuv[0] + ex;
+			float ys = orient.rect() ? tv + cuv[1] + ey : tv + cuv[1];
+			float ye = orient.rect() ? tv + cuv[1] : tv + cuv[1] + ey;
 			vertices[0] = vertices[0].nauv(xe / w, ys / h);
 			vertices[1] = vertices[1].nauv(xs / w, ys / h);
 			vertices[2] = vertices[2].nauv(xs / w, ye / h);
