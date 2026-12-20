@@ -9,6 +9,7 @@ import net.fexcraft.app.fmt.polygon.uv.UVCoords;
 import net.fexcraft.app.fmt.settings.Settings;
 import net.fexcraft.app.fmt.texture.TextureGroup;
 import net.fexcraft.app.fmt.update.PolyVal;
+import net.fexcraft.app.fmt.update.PolyVal.PolygonValue;
 import net.fexcraft.app.fmt.update.UpdateEvent;
 import net.fexcraft.app.fmt.update.UpdateHandler;
 import net.fexcraft.app.fmt.update.UpdateHandler.UpdateCompound;
@@ -16,8 +17,7 @@ import net.fexcraft.app.fmt.utils.Logging;
 import net.fexcraft.lib.common.math.RGB;
 import net.fexcraft.lib.frl.Vertex;
 
-import static net.fexcraft.app.fmt.polygon.PolyRenderer.DRAW_UI;
-import static net.fexcraft.app.fmt.polygon.PolyRenderer.DRAW_UI_LINES;
+import static net.fexcraft.app.fmt.polygon.PolyRenderer.*;
 import static net.fexcraft.app.fmt.settings.Settings.GENERIC_BACKGROUND_0;
 import static net.fexcraft.app.fmt.settings.Settings.GENERIC_BACKGROUND_1;
 
@@ -26,6 +26,8 @@ import static net.fexcraft.app.fmt.settings.Settings.GENERIC_BACKGROUND_1;
  */
 public class UVViewer extends Frame {
 
+	public static final PolygonValue TEX_U = PolygonValue.of(PolyVal.TEX, PolyVal.ValAxe.X);
+	public static final PolygonValue TEX_V = PolygonValue.of(PolyVal.TEX, PolyVal.ValAxe.Y);
 	public static Face SELECTED = NoFace.NONE;
 	private static int fwidth = 1000, fheight = 800;
 	private UpdateCompound compound = new UpdateCompound();
@@ -78,6 +80,8 @@ public class UVViewer extends Frame {
 			 .size(28, 28).pos(460, 1).onclick(ci -> texview.filled = !texview.filled));
 		toolbar.add(new Element().hoverable(true).texture("icons/uvviewer/sel")
 			.size(28, 28).pos(490, 1).onclick(ci -> texview.selo = !texview.selo));
+		toolbar.add(new Element().hoverable(true).texture("icons/uvviewer/drag")
+			.size(28, 28).pos(520, 1).onclick(ci -> texview.drag = !texview.drag));
 		//
 		add((container = new Container()).pos(0, 60).size(w, h - 60));
 		container.add(texview = new TextureView());
@@ -131,6 +135,7 @@ public class UVViewer extends Frame {
 		private static boolean borders = true;
 		private static boolean filled = true;
 		private static boolean selo;
+		private static boolean drag;
 		private Element background;
 
 		public TextureView(){
@@ -208,6 +213,7 @@ public class UVViewer extends Frame {
 
 		@Override
 		public void onDrag(float xdiff, float ydiff){
+			if(drag) return;
 			xa(xdiff);
 			ya(ydiff);
 		}
@@ -285,12 +291,19 @@ public class UVViewer extends Frame {
 			}
 		}
 
-		/*@Override
+		@Override
 		public void onDrag(float xdiff, float ydiff){
-			if(!selected()) return;
-			xa(xdiff);
-			ya(ydiff);
-		}*/
+			if(!TextureView.drag){
+				super.onDrag(xdiff, ydiff);
+				return;
+			}
+			if(xdiff != 0f){
+				FMT.MODEL.updateValue(TEX_U, null, xdiff / TextureView.zoom);
+			}
+			if(ydiff != 0f){
+				FMT.MODEL.updateValue(TEX_V, null, ydiff / TextureView.zoom);
+			}
+		}
 
 		@Override
 		public void updatePickPosX(){
